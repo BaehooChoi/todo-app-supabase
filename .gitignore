@@ -1,0 +1,11 @@
+.env
+.venv/
+__pycache__/
+*.db
+_backup_원본/
+
+# 과제와 무관한 파일 (이 저장소에 올리지 않음)
+*탱크배틀*
+tank.html
+scrum-todo.html
+publish_to_github.ps1

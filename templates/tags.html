@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>태그 관리 - Todo</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main>
+    <h1>태그 관리 <span class="storage" title="현재 저장소">{{ storage }}</span></h1>
+
+    {% if auth_enabled and user_email %}
+    <div class="userbar">
+      <span>{{ user_email }}</span>
+      <form method="post" action="{{ url_for('logout') }}"><button type="submit" class="linklike">로그아웃</button></form>
+    </div>
+    {% endif %}
+    <p class="sort"><a href="{{ url_for('index') }}">← 할 일 목록으로</a></p>
+
+    {% for message in get_flashed_messages() %}
+      <p class="error" role="alert">{{ message }}</p>
+    {% endfor %}
+
+    {% if tags %}
+    <ul class="list">
+      {% for g in tags %}
+      <li>
+        <form class="rename" method="post" action="{{ url_for('rename_tag', tag_id=g.id) }}">
+          <input type="text" name="name" value="{{ g.name }}" maxlength="20" aria-label="태그 이름">
+          <button type="submit">이름 바꾸기</button>
+        </form>
+        <span class="title count">할 일 {{ g.cnt }}개</span>
+        <form method="post" action="{{ url_for('delete_tag', tag_id=g.id) }}"
+              onsubmit="return confirm('태그를 지울까요? 할 일은 남고 이 태그만 떨어집니다.');">
+          <button type="submit" class="del">삭제</button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+      <p class="empty">아직 태그가 없습니다. 할 일을 추가할 때 태그를 붙여 보세요.</p>
+    {% endif %}
+  </main>
+</body>
+</html>

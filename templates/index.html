@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Todo</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main>
+    <h1>할 일 <span class="storage" title="현재 저장소">{{ storage }}</span></h1>
+
+    {% if auth_enabled and user_email %}
+    <div class="userbar">
+      <span>{{ user_email }}</span>
+      <form method="post" action="{{ url_for('logout') }}"><button type="submit" class="linklike">로그아웃</button></form>
+    </div>
+    {% endif %}
+
+    {% for message in get_flashed_messages() %}
+      <p class="error" role="alert">{{ message }}</p>
+    {% endfor %}
+
+    <datalist id="taglist">
+      {% for g in all_tags %}<option value="{{ g.name }}">{% endfor %}
+    </datalist>
+
+    <form class="add" method="post" action="{{ url_for('add_todo', sort=sort, tag=tag_id) }}">
+      <input type="text" name="title" placeholder="할 일을 입력하세요" maxlength="200" autofocus>
+      <input type="date" name="due_date" aria-label="마감일 (선택)">
+      <input type="text" name="tags" class="tags-in" placeholder="태그 (쉼표로 구분)" list="taglist" aria-label="태그 (선택)">
+      <button type="submit">추가</button>
+    </form>
+
+    <p class="sort">
+      정렬:
+      <a href="{{ url_for('index', tag=tag_id) }}" class="{{ 'on' if sort == 'new' else '' }}">최신순</a>
+      <a href="{{ url_for('index', sort='due', tag=tag_id) }}" class="{{ 'on' if sort == 'due' else '' }}">마감일순</a>
+    </p>
+
+    <p class="sort filter">
+      태그:
+      <a href="{{ url_for('index', sort=sort) }}" class="{{ '' if tag_id else 'on' }}">전체</a>
+      {% for g in all_tags %}
+        <a href="{{ url_for('index', sort=sort, tag=g.id) }}" class="{{ 'on' if tag_id == g.id else '' }}">{{ g.name }} ({{ g.cnt }})</a>
+      {% endfor %}
+      <a href="{{ url_for('tags_page') }}" class="manage">태그 관리</a>
+    </p>
+
+    {% if todos %}
+    <ul class="list">
+      {% for todo in todos %}
+      <li class="{{ 'done' if todo.is_done else '' }}">
+        <form method="post" action="{{ url_for('toggle_todo', todo_id=todo.id, sort=sort, tag=tag_id) }}">
+          <button type="submit" class="check" aria-label="{{ '미완료로 되돌리기' if todo.is_done else '완료 표시' }}">
+            {{ '✓' if todo.is_done else '' }}
+          </button>
+        </form>
+        <span class="title">{{ todo.title }}</span>
+        {% if todo.is_done %}<span class="badge">완료</span>
+        {% elif todo.due_date and todo.due_date < today %}<span class="badge late">지연</span>
+        {% elif todo.due_date == today %}<span class="badge soon">오늘</span>{% endif %}
+        <form class="due" method="post" action="{{ url_for('set_due', todo_id=todo.id, sort=sort, tag=tag_id) }}">
+          <input type="date" name="due_date" value="{{ todo.due_date or '' }}"
+                 aria-label="마감일" onchange="this.form.submit()">
+        </form>
+        <form method="post" action="{{ url_for('delete_todo', todo_id=todo.id, sort=sort, tag=tag_id) }}"
+              onsubmit="return confirm('이 할 일을 삭제할까요?');">
+          <button type="submit" class="del">삭제</button>
+        </form>
+
+        <div class="tagrow">
+          {% for g in todo_tags.get(todo.id, []) %}
+            <span class="chip">{{ g.name }}
+              <form method="post" action="{{ url_for('remove_tag', todo_id=todo.id, tag_id=g.id, sort=sort, tag=tag_id) }}">
+                <button type="submit" aria-label="{{ g.name }} 태그 떼기">×</button>
+              </form>
+            </span>
+          {% endfor %}
+          <form class="addtag" method="post" action="{{ url_for('add_tags', todo_id=todo.id, sort=sort, tag=tag_id) }}">
+            <input type="text" name="tags" placeholder="+ 태그" list="taglist" aria-label="태그 추가">
+          </form>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% elif tag_id %}
+      <p class="empty">해당 태그의 할 일이 없습니다.</p>
+    {% else %}
+      <p class="empty">아직 할 일이 없습니다. 위에서 추가해 보세요.</p>
+    {% endif %}
+  </main>
+</body>
+</html>
